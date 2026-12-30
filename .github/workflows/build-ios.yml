@@ -70,3 +70,88 @@ jobs:
           name: DoIt-ios-unsigned
           path: ios/.build/PhoneDive-unsigned.ipa
           if-no-files-found: error
+
+  build-simulator:
+    # iPhone Simulator lane: builds the arm64-simulator app, boots an iOS 27 simulator and
+    # screenshots the real UI so the design can be reviewed without a device.
+    runs-on: xcode-27
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust 1.95.0
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup target add aarch64-apple-ios-sim --toolchain 1.95.0
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Bootstrap DeviceHub dependency
+        run: python3 Scripts/bootstrap.py
+
+      - name: Build native Rust xcframework
+        run: bash Scripts/build-native.sh
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+
+      - name: Fetch WebRTC xcframework
+        run: bash Scripts/prepare-webrtc.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build PhoneDive.app for the simulator
+        run: |
+          xcodebuild -project PhoneDive.xcodeproj -scheme PhoneDive \
+            -destination 'generic/platform=iOS Simulator' -configuration Release \
+            -skipMacroValidation -skipPackagePluginValidation \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+
+      - name: Pick the newest available iPhone simulator
+        run: |
+          xcrun simctl list devices available -j | python3 -c "
+          import json, re
+          data = json.load(open(0))['devices']
+          best = None
+          for runtime, devices in data.items():
+              m = re.search(r'iOS-(\d+)', runtime)
+              if not m:
+                  continue
+              for dev in devices:
+                  if not dev['name'].startswith('iPhone'):
+                      continue
+                  score = (int(m.group(1)), len(dev['name']))
+                  if best is None or score > best[0]:
+                      best = (score, dev['udid'], dev['name'])
+          if best is None:
+              raise SystemExit('no iPhone simulator available')
+          print(best[1])
+          " > sim-udid.txt
+          cat sim-udid.txt
+
+      - name: Boot the simulator and install the app
+        run: |
+          udid="$(cat sim-udid.txt)"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" \
+            DerivedData/Build/Products/Release-iphonesimulator/PhoneDive.app
+
+      - name: Screenshot the UI
+        run: |
+          udid="$(cat sim-udid.txt)"
+          mkdir -p shots
+          xcrun simctl launch "$udid" app.idive
+          sleep 8
+          xcrun simctl io "$udid" screenshot shots/01-home.png
+
+      - name: Upload simulator screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoIt-ios-simulator-shots
+          path: ios/shots
+          if-no-files-found: warn
