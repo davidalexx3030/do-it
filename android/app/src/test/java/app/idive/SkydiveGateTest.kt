@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals

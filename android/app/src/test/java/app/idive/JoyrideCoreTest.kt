@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo

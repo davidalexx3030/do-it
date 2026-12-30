@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

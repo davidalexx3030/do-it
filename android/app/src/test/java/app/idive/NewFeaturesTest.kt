@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking

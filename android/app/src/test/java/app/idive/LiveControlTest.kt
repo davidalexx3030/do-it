@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import org.junit.Assert.*
 import org.junit.Test

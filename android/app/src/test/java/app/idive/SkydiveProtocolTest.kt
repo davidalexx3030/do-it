@@ -1,4 +1,4 @@
-package app.phonedive
+package app.idive
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
