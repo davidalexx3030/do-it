@@ -85,7 +85,9 @@ jobs:
       - name: Set up Rust 1.95.0
         run: |
           rustup toolchain install 1.95.0 --profile minimal
-          rustup target add aarch64-apple-ios-sim --toolchain 1.95.0
+          # build-protocol-xcframework.sh always checks BOTH targets exist, so add the
+          # device target too even though the app here is simulator-only.
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim --toolchain 1.95.0
 
       - name: Install XcodeGen
         run: brew install xcodegen
