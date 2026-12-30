@@ -946,8 +946,8 @@ struct ContentView: View {
                 live: isLive,
                 moving: isBusy,
                 alert: isAlert,
-                idleCat: !isLive && !isBusy && !isAlert,
-                paused: showPairingSheet || showSettingsSheet || showModelSheet || showReplyInbox || scenePhase != .active
+                paused: showPairingSheet || showSettingsSheet || showModelSheet || showReplyInbox || scenePhase != .active,
+                idleCat: !isLive && !isBusy && !isAlert
             )
             .frame(width: cloud, height: cloud)
             .contentShape(Circle())

@@ -340,19 +340,15 @@ struct DiveLogoCatMark: View {
     var size: CGFloat = 100
 
     @State private var lastActive = Date.distantPast
-    @State private var morph = 0.0
 
     private static let idleDelay = 4.2
+    private static let morphSeconds = 0.6
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !idleCat && morph <= 0.004)) { clock in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !idleCat)) { clock in
             let now = clock.date
-            let target = (idleCat && now.timeIntervalSince(lastActive) > Self.idleDelay) ? 1.0 : 0.0
-            let next = abs(target - morph) > 0.004 ? morph + (target - morph) * 0.10 : target
-            if abs(next - morph) > 0.0005 {
-                let v = next
-                DispatchQueue.main.async { morph = v }
-            }
+            // Pure melt curve: 0 -> 1 over morphSeconds once the user has sat untouched.
+            let morph = idleCat ? min(1.0, max(0.0, now.timeIntervalSince(lastActive.addingTimeInterval(Self.idleDelay)) / Self.morphSeconds)) : 0.0
             ZStack {
                 Image("DoitLogo")
                     .resizable()
