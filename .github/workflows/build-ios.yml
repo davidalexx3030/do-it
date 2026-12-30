@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build-ios:
-    runs-on: macos-latest
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: ios
