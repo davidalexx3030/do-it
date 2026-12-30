@@ -74,7 +74,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            DiveSky()
+            DiveSky(white: agent.prefs.whiteSky)
 
             // The dock is below the scroll area, so scrolled content never shows through it.
             VStack(spacing: 0) {
@@ -123,6 +123,9 @@ struct ContentView: View {
         .tint(accentBlue)
         .preferredColorScheme(.light)
         .onAppear { refreshMicState() }
+        .onChange(of: agent.prefs.keepScreenAwake, initial: true) { _, on in
+            UIApplication.shared.isIdleTimerDisabled = on && scenePhase == .active
+        }
         .task { await updates.check() }
         .onChange(of: agent.controller.isReady, initial: true) { _, ready in
             if ready { agent.checkedDevice = agent.controller.reachableDevice?.id.rawValue }
@@ -131,6 +134,7 @@ struct ContentView: View {
             if fault?.undoesSetup == true { agent.checkedDevice = nil }
         }
         .onChange(of: scenePhase) { _, phase in
+            UIApplication.shared.isIdleTimerDisabled = agent.prefs.keepScreenAwake && phase == .active
             if phase != .background && agent.bootDeferred { Task { await agent.boot() } }
             if phase == .active {
                 refreshMicState()
@@ -646,7 +650,7 @@ struct ContentView: View {
     private var settingsSheet: some View {
         NavigationStack {
             ZStack {
-                DiveSky(calm: true)
+                DiveSky(calm: true, white: agent.prefs.whiteSky)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         appLanguageSection
@@ -715,6 +719,14 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t("startup.quiet_title")).font(.subheadline)
                         Text(t("startup.quiet_hint"))
+                            .font(.caption2).foregroundStyle(textMuted)
+                    }
+                }
+                Divider().overlay(strokeSubtle)
+                Toggle(isOn: $agent.prefs.keepScreenAwake) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("startup.keepawake_title")).font(.subheadline)
+                        Text(t("startup.keepawake_hint"))
                             .font(.caption2).foregroundStyle(textMuted)
                     }
                 }
@@ -824,9 +836,11 @@ struct ContentView: View {
     private var headerBar: some View {
         HStack {
             HStack(spacing: 8) {
-                DiveGliderMark(shadowOpacity: 0.16, outlined: true)
-                    .frame(width: 28, height: 28)
-                Text("PhoneDive")
+                Image("DoitLogo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(height: 26)
+                Text("do it")
                     .font(.system(size: 23, weight: .bold, design: .rounded))
                     .tracking(-0.5)
                     .foregroundStyle(textPrimary)
@@ -860,6 +874,25 @@ struct ContentView: View {
                     .shadow(color: DivePalette.ink.opacity(0.06), radius: 8, y: 3)
                 }
                 .buttonStyle(.plain) }
+
+                Button {
+                    withAnimation(.snappy) { agent.prefs.whiteSky.toggle() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: agent.prefs.whiteSky ? "cloud.fill" : "sun.max.fill")
+                            .font(.caption.weight(.semibold))
+                        Text(agent.prefs.whiteSky ? t("sky.white") : t("sky.cloud"))
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(textPrimary)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .background(bgCard, in: Capsule())
+                    .overlay(Capsule().stroke(Color.white, lineWidth: 1))
+                    .shadow(color: DivePalette.ink.opacity(0.06), radius: 8, y: 3)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t("sky.toggle"))
 
                 Button {
                     showReplyInbox = true
@@ -913,6 +946,7 @@ struct ContentView: View {
                 live: isLive,
                 moving: isBusy,
                 alert: isAlert,
+                idleCat: !isLive && !isBusy && !isAlert,
                 paused: showPairingSheet || showSettingsSheet || showModelSheet || showReplyInbox || scenePhase != .active
             )
             .frame(width: cloud, height: cloud)

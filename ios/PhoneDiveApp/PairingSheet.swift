@@ -58,7 +58,7 @@ struct PairingSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                DiveSky(calm: true)
+                DiveSky(calm: true, white: agent.prefs.whiteSky)
                 ScrollView {
                     VStack(spacing: 14) {
                         header

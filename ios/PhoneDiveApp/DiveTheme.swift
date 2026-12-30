@@ -65,47 +65,51 @@ enum DiveHue {
 struct DiveSky: View {
     /// Calmer atmospheric wash behind settings and reading sheets.
     var calm = false
+    /// White-sky appearance (header pill + Settings): a near-white wash instead of the sunlit gradient.
+    var white = false
 
     var body: some View {
         GeometryReader { geo in
             let r = min(geo.size.width, geo.size.height * 0.72)
             ZStack {
                 LinearGradient(
-                    colors: [calm ? DivePalette.skyCalmTop : DivePalette.skyTop, .white, DivePalette.skySheet],
+                    colors: white
+                        ? [.white, Color(red: 0.985, green: 0.99, blue: 1.0), Color(red: 0.955, green: 0.97, blue: 0.99)]
+                        : [calm ? DivePalette.skyCalmTop : DivePalette.skyTop, .white, DivePalette.skySheet],
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 Group {
                     // Bright azure sky bloom (upper-left)
                     RadialGradient(
-                        colors: [Color(red: 0.30, green: 0.73, blue: 1.00).opacity(0.46), .clear],
+                        colors: [Color(red: 0.30, green: 0.73, blue: 1.00).opacity(white ? 0.08 : 0.46), .clear],
                         center: UnitPoint(x: 0.02, y: calm ? 0.02 : 0.14),
                         startRadius: 0,
                         endRadius: r * 0.90
                     )
                     // Warm golden sun halo (top center-right, echoing the icon's sunlit zenith)
                     RadialGradient(
-                        colors: [DivePalette.sunGlow.opacity(0.68), .clear],
+                        colors: [DivePalette.sunGlow.opacity(white ? 0.12 : 0.68), .clear],
                         center: UnitPoint(x: 0.58, y: calm ? -0.04 : 0.03),
                         startRadius: 0,
                         endRadius: r * 0.68
                     )
                     // Crisp lower cloud cyan drift (left-mid)
                     RadialGradient(
-                        colors: [Color(red: 0.45, green: 0.86, blue: 1.00).opacity(0.40), .clear],
+                        colors: [Color(red: 0.45, green: 0.86, blue: 1.00).opacity(white ? 0.07 : 0.40), .clear],
                         center: UnitPoint(x: 0.08, y: calm ? 0.32 : 0.46),
                         startRadius: 0,
                         endRadius: r * 0.76
                     )
                     // Soft coral-peach under-wing warmth (right-mid)
                     RadialGradient(
-                        colors: [Color(red: 1.00, green: 0.81, blue: 0.73).opacity(0.42), .clear],
+                        colors: [Color(red: 1.00, green: 0.81, blue: 0.73).opacity(white ? 0.07 : 0.42), .clear],
                         center: UnitPoint(x: 0.96, y: calm ? 0.24 : 0.38),
                         startRadius: 0,
                         endRadius: r * 0.66
                     )
                 }
-                .opacity(calm ? 0.62 : 1)
+                .opacity(white ? 0.35 : (calm ? 0.62 : 1))
             }
         }
         .ignoresSafeArea()
@@ -328,6 +332,112 @@ final class DiveLightDriver {
     }
 }
 
+/// The "do it" cloud mark with Android's idle trick (IdoLogoView parity): while the user
+/// sits on the home screen, untouched for a few seconds, the logo melts into a doodle cat
+/// that waves a paw; any touch brings the logo back.
+struct DiveLogoCatMark: View {
+    var idleCat = false
+    var size: CGFloat = 100
+
+    @State private var lastActive = Date.distantPast
+    @State private var morph = 0.0
+
+    private static let idleDelay = 4.2
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !idleCat && morph <= 0.004)) { clock in
+            let now = clock.date
+            let target = (idleCat && now.timeIntervalSince(lastActive) > Self.idleDelay) ? 1.0 : 0.0
+            let next = abs(target - morph) > 0.004 ? morph + (target - morph) * 0.10 : target
+            if abs(next - morph) > 0.0005 {
+                let v = next
+                DispatchQueue.main.async { morph = v }
+            }
+            ZStack {
+                Image("DoitLogo")
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size * 0.68)
+                    .opacity(1.0 - morph)
+                DoodleCatCanvas(alpha: morph, time: now.timeIntervalSince1970)
+                    .frame(width: size, height: size)
+                    .opacity(morph)
+            }
+            .frame(width: size, height: size)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { lastActive = Date() }
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in lastActive = Date() })
+    }
+}
+
+/// Doodle cat of short black strokes ported from Android's IdoLogoView.drawCat:
+/// waves a paw at the user as if saying "type something". Strokes in "u" units.
+struct DoodleCatCanvas: View {
+    var alpha: Double
+    var time: Double
+
+    var body: some View {
+        Canvas { ctx, size in
+            let u = size.width * 0.0066
+            guard u > 0.4, alpha > 0.01 else { return }
+            let sc = 0.82 + 0.18 * alpha
+            let cx = size.width / 2
+            let cy = size.height / 2 + 4 * u
+            func p(_ x: Double, _ y: Double) -> CGPoint {
+                CGPoint(x: cx + x * u * sc, y: cy + y * u * sc)
+            }
+            let ink = Color(red: 0.078, green: 0.078, blue: 0.078).opacity(alpha)
+            let stroke = StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round)
+            func line(_ a: CGPoint, _ b: CGPoint) {
+                var path = Path(); path.move(to: a); path.addLine(to: b)
+                ctx.stroke(path, with: .color(ink), style: stroke)
+            }
+            func dot(_ c: CGPoint, _ r: CGFloat) {
+                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                           with: .color(ink), style: stroke)
+            }
+            // Head + pointy ears
+            dot(p(0, -26), 15 * u * sc)
+            var ears = Path()
+            ears.move(to: p(-10, -37)); ears.addLine(to: p(-15, -49)); ears.addLine(to: p(-4, -42))
+            ears.move(to: p(10, -37)); ears.addLine(to: p(15, -49)); ears.addLine(to: p(4, -42))
+            ctx.stroke(ears, with: .color(ink), style: stroke)
+            // Eyes (blink now and then), smile, whiskers
+            if time.truncatingRemainder(dividingBy: 3.2) < 0.14 {
+                line(p(-8, -28), p(-4, -28)); line(p(4, -28), p(8, -28))
+            } else {
+                dot(p(-6, -28), 1.8 * u * sc); dot(p(6, -28), 1.8 * u * sc)
+            }
+            var smile = Path()
+            for i in 0...16 {
+                let a = (20.0 + 140.0 * Double(i) / 16.0) * .pi / 180.0
+                let pt = p(6.0 * cos(a), -21.0 + 5.0 * sin(a))
+                if i == 0 { smile.move(to: pt) } else { smile.addLine(to: pt) }
+            }
+            ctx.stroke(smile, with: .color(ink), style: stroke)
+            line(p(-15, -24), p(-27, -26)); line(p(-15, -21), p(-27, -20))
+            line(p(15, -24), p(27, -26)); line(p(15, -21), p(27, -20))
+            // Body + little legs
+            line(p(-9, -11), p(-12, 20)); line(p(9, -11), p(12, 20))
+            line(p(-12, 20), p(-19, 22)); line(p(12, 20), p(19, 22))
+            // Swishing tail
+            let sw = sin(time * 2.4) * 4.0
+            var tail = Path()
+            tail.move(to: p(12, 18))
+            tail.addQuadCurve(to: p(26, 2), control: p(30, 26 + sw))
+            ctx.stroke(tail, with: .color(ink), style: stroke)
+            // Resting arm + the WAVING arm with a paw dot
+            line(p(-9, -4), p(-15, 10))
+            let ang = -1.9 + sin(time * 2.0 * .pi * 1.3) * 0.5
+            let hand = p(9.0 + cos(ang) * 18.0, -4.0 + sin(ang) * 18.0)
+            line(p(9, -4), hand)
+            dot(hand, 2.6 * u * sc)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// Gentle floating hover at rest, matching Mobile Dive's FlightBob without redrawing the glass.
 struct DiveBob: ViewModifier {
     let active: Bool
@@ -356,6 +466,9 @@ struct DiveCloud: View {
     var moving = false
     var alert = false
     var paused = false
+    /// Idle-on-home trick (Android IdoLogoView parity): after a few touchless seconds the
+    /// logo melts into a doodle cat that waves at the user.
+    var idleCat = false
 
     @State private var driver = DiveLightDriver()
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -380,8 +493,7 @@ struct DiveCloud: View {
                             .foregroundStyle(.white)
                             .shadow(color: DivePalette.ink.opacity(0.24), radius: side * 0.04, y: side * 0.02)
                     } else {
-                        DiveGliderMark()
-                            .frame(width: side * 0.56, height: side * 0.56)
+                        DiveLogoCatMark(idleCat: idleCat, size: side)
                             .offset(x: -side * 0.01, y: side * 0.01)
                     }
                 }
@@ -392,7 +504,7 @@ struct DiveCloud: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("PhoneDive")
+        .accessibilityLabel("do it")
         .accessibilityHidden(!live)
     }
 

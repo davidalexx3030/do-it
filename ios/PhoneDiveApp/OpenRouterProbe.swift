@@ -61,7 +61,7 @@ enum OpenRouterProbe {
             request.networkServiceType = .responsiveData
             request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")
             request.setValue("https://github.com/tamtom/phonedive", forHTTPHeaderField: "HTTP-Referer")
-            request.setValue("PhoneDive", forHTTPHeaderField: "X-Title")
+            request.setValue("do it", forHTTPHeaderField: "X-Title")
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONSerialization.data(withJSONObject: body)
 

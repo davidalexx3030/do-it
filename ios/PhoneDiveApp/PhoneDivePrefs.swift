@@ -285,6 +285,14 @@ final class PhoneDivePrefs {
     var autoStartOnOpen: Bool {
         didSet { defaults.set(autoStartOnOpen, forKey: "auto_start_open") }
     }
+    /// True: the phone never sleeps while do it is running (Android keep-screen-awake parity).
+    var keepScreenAwake: Bool {
+        didSet { defaults.set(keepScreenAwake, forKey: "keep_screen_awake") }
+    }
+    /// True: white-sky background instead of the sunlit cloud-sky gradient.
+    var whiteSky: Bool {
+        didSet { defaults.set(whiteSky, forKey: "white_sky") }
+    }
     /// Hides the 1-time post-setup Control Center / Action Button tip card once dismissed.
     var dismissedShortcutTip: Bool {
         didSet { defaults.set(dismissedShortcutTip, forKey: "dismissed_shortcut_tip") }
@@ -443,6 +451,8 @@ final class PhoneDivePrefs {
         self.quietAutoEnd = d.object(forKey: "quiet_auto_end") as? Bool ?? true
         self.keepTunnelWhenStopped = d.object(forKey: "keep_tunnel_stopped") as? Bool ?? false
         self.autoStartOnOpen = d.object(forKey: "auto_start_open") as? Bool ?? false
+        self.keepScreenAwake = d.object(forKey: "keep_screen_awake") as? Bool ?? false
+        self.whiteSky = d.object(forKey: "white_sky") as? Bool ?? false
         self.dismissedShortcutTip = d.object(forKey: "dismissed_shortcut_tip") as? Bool ?? false
 
         if let host = d.string(forKey: "cg_host"), !host.isEmpty {

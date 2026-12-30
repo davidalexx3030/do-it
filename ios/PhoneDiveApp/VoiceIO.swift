@@ -541,7 +541,7 @@ final class SpeechTranscriber {
         request.taskHint = .dictation
         // Improve mixed Arabic-English recognition by biasing common app & tech nouns (Action #2).
         request.contextualStrings = [
-            "PhoneDive", "WhatsApp", "YouTube", "Instagram", "Spotify", "Safari", "Freeform",
+            "do it", "WhatsApp", "YouTube", "Instagram", "Spotify", "Safari", "Freeform",
             "Notes", "Maps", "Settings", "Calculator", "App Store", "Gmail", "ChatGPT",
             "Gemini", "Claude", "DeepSeek", "OpenRouter", "Wi-Fi", "Bluetooth", "Screenshot"
         ]

@@ -503,7 +503,7 @@ extension OpenRouterCatalog {
         req.timeoutInterval = 20
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("https://github.com/tamtom/phonedive", forHTTPHeaderField: "HTTP-Referer")
-        req.setValue("PhoneDive", forHTTPHeaderField: "X-Title")
+        req.setValue("do it", forHTTPHeaderField: "X-Title")
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200...299).contains(code) else {
@@ -651,7 +651,7 @@ struct OpenRouterPlanner: Planner {
         req.networkServiceType = .responsiveData
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         req.setValue("https://github.com/tamtom/phonedive", forHTTPHeaderField: "HTTP-Referer")
-        req.setValue("PhoneDive", forHTTPHeaderField: "X-Title")
+        req.setValue("do it", forHTTPHeaderField: "X-Title")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         req.httpBody = try JSONSerialization.data(withJSONObject: body)

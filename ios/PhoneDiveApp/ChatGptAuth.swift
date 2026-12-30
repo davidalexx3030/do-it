@@ -72,7 +72,7 @@ final class ChatGptAuth: NSObject, ASWebAuthenticationPresentationContextProvidi
             .init(name: "ext_agent_host_id", value: hostId)
         ]
         if previousClient == nil {
-            items.append(.init(name: "agent_name_hint", value: "PhoneDive"))
+            items.append(.init(name: "agent_name_hint", value: "do it"))
         }
         comps.queryItems = items
         guard let url = comps.url else { throw PlannerError(L10n.t("auth.no_url")) }

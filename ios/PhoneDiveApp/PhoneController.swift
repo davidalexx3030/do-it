@@ -411,7 +411,7 @@ final class PhoneController {
                 diagnostics: routeRecorder
             )
             let config = try DeviceHubTransportConfiguration(
-                controllerDisplayName: "PhoneDive",
+                controllerDisplayName: "do it",
                 controllerModel: "Mac17,7",
                 remoteTargetPolicy: .authenticatedDevices
             )
