@@ -1,0 +1,72 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version && swift --version
+
+      - name: Set up Rust 1.95.0
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup target add aarch64-apple-ios --toolchain 1.95.0
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Bootstrap DeviceHub dependency
+        run: python3 Scripts/bootstrap.py
+
+      - name: Build native Rust xcframework
+        run: bash Scripts/build-native.sh
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+
+      - name: Fetch WebRTC xcframework
+        run: bash Scripts/prepare-webrtc.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build unsigned PhoneDive.app
+        run: |
+          xcodebuild -project PhoneDive.xcodeproj -scheme PhoneDive \
+            -destination 'generic/platform=iOS' -configuration Release \
+            -skipMacroValidation -skipPackagePluginValidation \
+            -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package unsigned IPA
+        run: python3 Scripts/package-unsigned.py DerivedData/Build/Products/Release-iphoneos/PhoneDive.app
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoIt-ios-unsigned
+          path: ios/.build/PhoneDive-unsigned.ipa
+          if-no-files-found: error
